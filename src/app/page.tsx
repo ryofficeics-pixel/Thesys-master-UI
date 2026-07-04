@@ -1,101 +1,166 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import dynamic from "next/dynamic";
+import KpiCard from "@/components/widgets/KpiCard";
+import PositionsTable from "@/components/widgets/PositionsTable";
+import AiTradePanel from "@/components/widgets/AiTradePanel";
+import DailyPnlChart from "@/components/widgets/DailyPnlChart";
+import { TOOLS } from "@/lib/tools.config";
+import Link from "next/link";
+
+// Charts use browser APIs — load client-side only
+const CandlestickChart = dynamic(
+  () => import("@/components/widgets/CandlestickChart"),
+  { ssr: false, loading: () => <ChartSkeleton height={320} /> }
+);
+const SankeyFlow = dynamic(
+  () => import("@/components/widgets/SankeyFlow"),
+  { ssr: false, loading: () => <ChartSkeleton height={280} /> }
+);
+const MarketHeatmap = dynamic(
+  () => import("@/components/widgets/MarketHeatmap"),
+  { ssr: false, loading: () => <ChartSkeleton height={280} /> }
+);
+
+// ── KPI mock data ─────────────────────────────────────────────────────────────
+const KPI_DATA = [
+  { label: "Net Worth",      value: "22,485.30", prefix: "$", change: "+$340.12", changePercent:  1.54, subtext: "vs yesterday"    },
+  { label: "Daily PnL",      value: "+$340.12",               change: "+1.54%",   changePercent:  1.54, subtext: "today"           },
+  { label: "Monthly Return", value: "+8.32%",                 change: "+2.1%",    changePercent:  2.1,  subtext: "vs last month"   },
+  { label: "Win Rate",       value: "67.4%",                  change: "+3.2%",    changePercent:  3.2,  subtext: "last 30 trades"  },
+  { label: "Risk Score",     value: "34 / 100",               change: "-4",       changePercent: -4,    subtext: "Low risk"        },
+  { label: "Exposure",       value: "42.8%",                  change: "-2.1%",    changePercent: -2.1,  subtext: "of portfolio"    },
+];
+
+export default function DashboardPage() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+    <div className="space-y-4">
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+      {/* ── Row 1: KPI cards ────────────────────────────────────────────── */}
+      <div className="grid grid-cols-6 gap-3">
+        {KPI_DATA.map((kpi) => (
+          <KpiCard key={kpi.label} {...kpi} />
+        ))}
+      </div>
+
+      {/* ── Row 2: Market overview strip ────────────────────────────────── */}
+      <MarketOverviewStrip />
+
+      {/* ── Row 3: Main chart + Sankey/Heatmap ──────────────────────────── */}
+      <div className="grid grid-cols-5 gap-4" style={{ minHeight: 300 }}>
+        <div className="col-span-3">
+          <CandlestickChart />
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+        <div className="col-span-2 grid grid-rows-2 gap-4">
+          <SankeyFlow />
+          <MarketHeatmap />
+        </div>
+      </div>
+
+      {/* ── Row 4: AI Trade panel ────────────────────────────────────────── */}
+      <AiTradePanel />
+
+      {/* ── Row 5: Positions table + PnL chart ──────────────────────────── */}
+      <div className="grid grid-cols-3 gap-4">
+        <div className="col-span-2">
+          <PositionsTable />
+        </div>
+        <div>
+          <DailyPnlChart />
+        </div>
+      </div>
+
+      {/* ── Row 6: Tool status cards ─────────────────────────────────────── */}
+      <ToolStatusGrid />
+    </div>
+  );
+}
+
+// ── Market overview strip ─────────────────────────────────────────────────────
+const MARKET_OVERVIEW = [
+  { symbol: "BTC",   price: "67,420",  pct:  1.24 },
+  { symbol: "ETH",   price: "3,512",   pct:  0.87 },
+  { symbol: "SOL",   price: "172.45",  pct:  2.31 },
+  { symbol: "BNB",   price: "594.30",  pct: -0.42 },
+  { symbol: "DOGE",  price: "0.1623",  pct:  3.11 },
+  { symbol: "TOTAL", price: "$2.41T",  pct:  1.05 },
+  { symbol: "DXY",   price: "104.23",  pct: -0.18 },
+  { symbol: "GOLD",  price: "2,318",   pct:  0.34 },
+];
+
+function MarketOverviewStrip() {
+  return (
+    <div className="panel flex items-center gap-0 overflow-x-auto py-2 px-3">
+        {MARKET_OVERVIEW.map((item) => (
+        <div
+          key={item.symbol}
+          className="flex items-center gap-2 px-4 flex-shrink-0 border-r border-border-subtle last:border-0"
         >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          <span className="text-[11px] font-semibold text-text-secondary uppercase">
+            {item.symbol}
+          </span>
+          <span className="text-[13px] font-semibold tabular text-text-primary">
+            {item.price}
+          </span>
+          <span
+            className={`text-[11px] tabular font-medium ${
+              item.pct >= 0 ? "text-accent-green" : "text-accent-red"
+            }`}
+          >
+            {item.pct >= 0 ? "+" : ""}
+            {item.pct.toFixed(2)}%
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ── Tool status grid ──────────────────────────────────────────────────────────
+function ToolStatusGrid() {
+  return (
+    <div>
+      <p className="text-[11px] uppercase tracking-widest text-text-secondary font-semibold mb-2">
+        Tool Status
+      </p>
+      <div className="grid grid-cols-6 gap-3">
+        {TOOLS.map((tool) => (
+          <Link key={tool.id} href={tool.path}>
+            <div className="panel px-4 py-3 hover:bg-bg-panel-alt transition-colors cursor-pointer group">
+              <div className="flex items-center justify-between mb-2">
+                <span
+                  className="text-[11px] font-semibold uppercase tracking-wide"
+                  style={{ color: tool.color }}
+                >
+                  {tool.navLabel}
+                </span>
+                {/* Status dot — static pending live health check wiring */}
+                <span className="w-2 h-2 rounded-full bg-text-secondary/30 group-hover:bg-accent-amber transition-colors" />
+              </div>
+              <p className="text-[11px] text-text-secondary leading-snug line-clamp-2">
+                {tool.description}
+              </p>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Loading skeleton ──────────────────────────────────────────────────────────
+function ChartSkeleton({ height }: { height: number }) {
+  return (
+    <div
+      className="panel animate-pulse"
+      style={{ height }}
+    >
+      <div className="panel-header">
+        <div className="h-3 w-24 bg-border-subtle rounded" />
+      </div>
+      <div className="flex items-center justify-center h-full">
+        <span className="text-[12px] text-text-secondary">Loading chart…</span>
+      </div>
     </div>
   );
 }
